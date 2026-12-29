@@ -3,6 +3,8 @@
 Style matches Fig_S2_linker_vs_CoreMOF2019_318 (Arial, 9 pt base, 10 pt bold axis
 labels, 1 pt spines, 11 pt bold panel labels).
 """
+import os
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib as mpl
@@ -36,8 +38,10 @@ mpl.rcParams.update({
     'figure.dpi': 150,
 })
 
-SRC = r'E:/paper2026/Zr6/SA_SC/ligand_sa_sc.csv'
-OUT = r'E:/paper2026/Zr6/SA_SC/figures/Fig_S1_SA_SC'
+HERE = Path(__file__).resolve().parent
+SRC = Path(os.environ.get("ZRMOFS_GEN_SA_SC_CSV", HERE / "ligand_sa_sc.csv"))
+OUT = HERE / "figures" / "Fig_S1_SA_SC"
+OUT.parent.mkdir(parents=True, exist_ok=True)
 
 BLUE = '#0e7490'
 TEAL = '#5b7185'
