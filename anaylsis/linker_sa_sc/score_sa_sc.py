@@ -5,24 +5,30 @@ deprotonated-free graph only; neither needs 3D information.
 
 Run with the environment of the original program (rdkit 2022.03.5) so the
 numbers stay comparable with earlier results:
-  C:\\ProgramData\\Anaconda3\\envs\\hof_qa\\python.exe 53_score.py
+  <hof_qa python> 53_score.py   (rdkit 2022.03.5)
 """
 import os, sys, json
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from rdkit import Chem, RDLogger
 from rdkit.Chem import rdMolDescriptors, Descriptors
 
 RDLogger.DisableLog('rdApp.*')
-OUT = r"E:\paper2026\Zr6\SA_SC"
-UTILS = r"E:\paper2026\Zr6\program\utils"
-sys.path.insert(0, UTILS)
+
+HERE = Path(__file__).resolve().parent                 # analysis/linker_sa_sc
+ROOT = HERE.parent.parent                             # repository root
+OUT = Path(os.environ.get("ZRMOFS_GEN_SA_SC_OUT", HERE))
+UTILS = Path(os.environ.get("ZRMOFS_GEN_UTILS", ROOT / "utils"))
+if not (UTILS / "sascorer.py").exists():
+    raise SystemExit("utils folder not found: %s (set ZRMOFS_GEN_UTILS)" % UTILS)
+sys.path.insert(0, str(UTILS))
 import sascorer
 import scscorer
 
-sascorer.readFragmentScores(os.path.join(UTILS, "fpscores"))
+sascorer.readFragmentScores(str(UTILS / "fpscores"))
 SC = scscorer.SCScorer().restore(
-    os.path.join(UTILS, "scscore_1024uint8_model.ckpt-10654.as_numpy.json.gz"))
+    str(UTILS / "scscore_1024uint8_model.ckpt-10654.as_numpy.json.gz"))
 
 df = pd.read_csv(os.path.join(OUT, "ligand_cooh_smiles.csv"))
 print("rows:", len(df))
