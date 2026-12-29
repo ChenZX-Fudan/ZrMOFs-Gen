@@ -10,21 +10,44 @@ Route 1 (geometric): saturate At with H, assign bond orders with xyz2mol,
 then graft -COOH onto the attachment atom.
 Route 2 (fallback): Open Babel xyz -> SMILES, drop At, graft -COOH.
 
-Outputs (E:\\paper2026\\Zr6\\SA_SC):
+Outputs (written next to this script):
   ligand_cooh_smiles.csv, ligand_cooh_3d.sdf, ligand_cooh_build.json
 Needs rdkit >= 2022.09 -> default python.
 """
-import os, glob, math, json, csv, subprocess
+import os, glob, math, json, csv, subprocess, shutil
+from pathlib import Path
 from collections import Counter
 from rdkit import Chem, RDLogger
 from rdkit.Chem import rdDetermineBonds, AllChem
 
 RDLogger.DisableLog('rdApp.*')
-LINKER = r"E:\workbuddy\Zr6\linker"
-OUT = r"E:\paper2026\Zr6\SA_SC"
-OBABEL = r"C:\ProgramData\Anaconda3\envs\hof_qa\Library\bin\obabel.exe"
+
+HERE = Path(__file__).resolve().parent                 # analysis/linker_sa_sc
+ROOT = HERE.parent.parent                             # repository root
+OUT = Path(os.environ.get("ZRMOFS_GEN_SA_SC_OUT", HERE))
+LINKER = Path(os.environ.get(
+    "ZRMOFS_GEN_LINKER",
+    HERE / "linker_318" if (HERE / "linker_318").is_dir() else ROOT / "linker_xyz"))
+# Open Babel is only needed for the 3 linkers that fail the geometric route.
+# Set OBABEL_EXE (or put obabel on PATH); the two common local locations are
+# probed as a convenience and are simply absent on other machines.
+_OBABEL_CANDIDATES = [
+    Path(r"C:\ProgramData\Anaconda3\envs\hof_qa\Library\bin\obabel.exe"),
+    ROOT / "tools" / "obabel.exe",
+]
+OBABEL = (os.environ.get("OBABEL_EXE") or shutil.which("obabel")
+          or next((str(p) for p in _OBABEL_CANDIDATES if p.exists()), None))
+
+# Keep the published 318-linker scope even if the linker folder has more xyz files.
+KEEP = None
+_list = HERE / "linker_318_list.txt"
+if _list.exists():
+    KEEP = {x.strip() for x in _list.read_text(encoding="utf-8").splitlines() if x.strip()}
+
 COOHSMARTS = Chem.MolFromSmarts("[CX3](=O)[OX2H1]")
-os.makedirs(OUT, exist_ok=True)
+OUT.mkdir(parents=True, exist_ok=True)
+if not LINKER.is_dir():
+    raise SystemExit("linker xyz folder not found: %s (set ZRMOFS_GEN_LINKER)" % LINKER)
 
 
 def read_xyz(p):
@@ -91,7 +114,10 @@ def build_geo(path):
 
 
 def build_obabel(path):
-    r = subprocess.run([OBABEL, "-ixyz", path, "-osmi"], capture_output=True, text=True)
+    if not OBABEL:
+        return None, "obabel_unavailable"
+    r = subprocess.run([OBABEL, "-ixyz", str(path), "-osmi"],
+                       capture_output=True, text=True)
     smi = None
     for line in r.stdout.splitlines():
         line = line.strip()
@@ -121,8 +147,17 @@ def build_obabel(path):
 
 
 rows, st, route_c = [], Counter(), Counter()
-for f in sorted(glob.glob(os.path.join(LINKER, "*.xyz"))):
-    name = os.path.basename(f)
+files = sorted(LINKER.glob("*.xyz"))
+if KEEP:
+    missing = KEEP - {p.name for p in files}
+    files = [p for p in files if p.name in KEEP]
+    if missing:
+        print("warning: %d listed linkers missing from %s" % (len(missing), LINKER))
+if not files:
+    raise SystemExit("no xyz files in %s" % LINKER)
+print("linker folder: %s   n_xyz: %d" % (LINKER, len(files)))
+for f in files:
+    name = f.name
     mol, s = build_geo(f)
     route = "geo"
     if mol is None:
