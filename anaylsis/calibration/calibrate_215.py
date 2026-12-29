@@ -1,0 +1,219 @@
+"""Refit the design-weighted calibration from the 215 merged GCMC points.
+
+Inputs (all in data/):
+  co2_results_all215_merged.csv    215 merged GCMC points (124 + 39 + 52),
+                                   with a 'source' tag per point
+  ZrMOFs_all_05bar_23004.csv       library predictions (average = CGCNN ensemble mean)
+
+Design weights (as in Response4): library top-58 among top-60 census weight 1;
+remaining library split into five prediction quintiles, weight = N_stratum / n_stratum.
+
+Outputs:
+  co2_results_all215.csv
+  co2_results_all215_calibrated.csv
+  ZrMOFs_all_05bar_23004_calibrated.csv
+  calibration_215_summary.json
+"""
+import csv
+import json
+from pathlib import Path
+import numpy as np
+from scipy.stats import spearmanr, rankdata
+
+# Repo layout: analysis/calibration/{data,output}/
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "data"          # read-only inputs
+OUT = HERE / "output"         # generated / in-place updated tables
+OUT.mkdir(parents=True, exist_ok=True)
+P215 = DATA / 'co2_results_all215_merged.csv'
+POP = DATA / 'ZrMOFs_all_05bar_23004.csv'
+
+
+def rd(p):
+    with open(p, newline='', encoding='utf-8-sig') as f:
+        return list(csv.DictReader(f))
+
+
+def wls(p, y, w):
+    A = np.c_[p, np.ones_like(p)] * np.sqrt(w)[:, None]
+    return np.linalg.lstsq(A, y * np.sqrt(w), rcond=None)[0]
+
+
+def ols(p, y):
+    return np.linalg.lstsq(np.c_[p, np.ones_like(p)], y, rcond=None)[0]
+
+
+def wsp(a, b, w):
+    ra = rankdata(a)
+    rb = rankdata(b)
+    ma, mb = np.average(ra, weights=w), np.average(rb, weights=w)
+    return (np.average((ra - ma) * (rb - mb), weights=w) /
+            np.sqrt(np.average((ra - ma) ** 2, weights=w) *
+                    np.average((rb - mb) ** 2, weights=w)))
+
+
+def topo(n):
+    return 'fcu' if n.startswith('Zr12') else n.split('_v')[0]
+
+
+# ---------------------------------------------------------------- load
+pop = {}
+with open(str(POP), newline='', encoding='utf-8-sig') as f:
+    for r in csv.DictReader(f):
+        pop[r['MOF_name']] = float(r['average'])
+
+# The 215 GCMC points are already merged in data/co2_results_all215_merged.csv
+# (124 + 39 + 52). The 'source' column keeps the original124 / added39 / added52
+# tags needed for the prospective 124 -> 91 check.
+rows = []
+for r in rd(str(P215)):
+    rows.append(dict(
+        MOF_name=r['MOF_name'], porosity=r['porosity'], RASPA=r['RASPA'],
+        exc=r['CO2_loading_exc_mol_kg'], abs_uc=r['CO2_loading_abs_mol_uc'],
+        exc_uc=r['CO2_loading_exc_mol_uc'], status=r['status'],
+        CGCNN=r['CGCNN'], source=r['source']))
+
+assert len(rows) == 215, len(rows)
+assert len({r['MOF_name'] for r in rows}) == 215
+assert all(r['status'] == 'success' for r in rows)
+
+# ---------------------------------------------------------------- weights
+ranked = sorted(pop.items(), key=lambda kv: -kv[1])
+top60 = set(k for k, _ in ranked[:60])
+rest = ranked[60:]
+rp = np.array([v for _, v in rest])
+edges = np.quantile(rp, [0, .2, .4, .6, .8, 1.0])
+edges[0] -= 1e-9
+edges[-1] += 1e-9
+
+
+def stratum(v):
+    return int(min(np.searchsorted(edges, v, side='right') - 1, 4)) + 1
+
+
+pc = {s: sum(1 for k, v in rest if stratum(v) == s) for s in range(1, 6)}
+name = np.array([r['MOF_name'] for r in rows])
+p = np.array([float(r['CGCNN']) for r in rows])
+y = np.array([float(r['RASPA']) for r in rows])
+sarr = np.array([0 if n in top60 else stratum(v) for n, v in zip(name, p)])
+sc = {s: int(np.sum((sarr == s))) for s in range(1, 6)}
+w = np.array([1.0 if s == 0 else pc[s] / sc[s] for s in sarr])
+
+# ---------------------------------------------------------------- fits
+aw, bw = wls(p, y, w)                  # design-weighted (primary)
+au, bu = ols(p, y)                     # unweighted
+a0 = float((w * p @ y) / (w * p @ p))  # weighted, through origin
+corr_w = aw * p + bw
+corr_u = au * p + bu
+corr_0 = a0 * p
+
+# bootstrap CI (by-stratum resampling)
+rng = np.random.default_rng(0)
+by = [np.where(sarr == s)[0] for s in range(6)]
+boot_slope, boot_int, boot_mae, boot_rho = [], [], [], []
+for _ in range(2000):
+    idx = np.concatenate([rng.choice(g, len(g), replace=True) for g in by])
+    aa, bb = wls(p[idx], y[idx], w[idx])
+    boot_slope.append(aa)
+    boot_int.append(bb)
+    boot_mae.append(np.average(np.abs(y[idx] - (aa * p[idx] + bb)), weights=w[idx]))
+    boot_rho.append(wsp(p[idx], y[idx], w[idx]))
+
+# CV
+loo = np.zeros(len(y))
+for i in range(len(y)):
+    m = np.ones(len(y), bool)
+    m[i] = False
+    aa, bb = wls(p[m], y[m], w[m])
+    loo[i] = abs(y[i] - (aa * p[i] + bb))
+
+folds = np.zeros(len(y), int)
+for s in range(6):
+    idx = np.where(sarr == s)[0]
+    rng.shuffle(idx)
+    for j, i in enumerate(idx):
+        folds[i] = j % 5
+e5 = []
+for k in range(5):
+    m = folds != k
+    aa, bb = wls(p[m], y[m], w[m])
+    e5.extend(zip(np.abs(y[~m] - (aa * p[~m] + bb)), w[~m]))
+
+# prospective: original 124 -> 91
+m124 = np.array([r['source'] == 'original124' for r in rows])
+m91 = ~m124
+a124, b124 = ols(p[m124], y[m124])
+pro_mae = float(np.mean(np.abs(y[m91] - (a124 * p[m91] + b124))))
+pro_rho = float(spearmanr(p[m91], y[m91]).statistic)
+
+# band holdout
+ho = []
+for s in range(6):
+    m = sarr == s
+    aa, bb = wls(p[~m], y[~m], w[~m])
+    ho.append(float(np.mean(np.abs(y[m] - (aa * p[m] + bb)))))
+
+# ---------------------------------------------------------------- write merged
+cols = ['MOF_name', 'porosity', 'RASPA', 'CO2_loading_exc_mol_kg',
+        'CO2_loading_abs_mol_uc', 'CO2_loading_exc_mol_uc', 'status', 'CGCNN']
+with open(str(OUT / 'co2_results_all215.csv'), 'w', newline='', encoding='utf-8') as f:
+    wr = csv.writer(f)
+    wr.writerow(cols)
+    for r in rows:
+        wr.writerow([r['MOF_name'], r['porosity'], '%.9f' % float(r['RASPA']),
+                     '%.9f' % float(r['exc']), '%.8f' % float(r['abs_uc']),
+                     '%.8f' % float(r['exc_uc']), r['status'], r['CGCNN']])
+
+with open(str(OUT / 'co2_results_all215_calibrated.csv'), 'w', newline='', encoding='utf-8') as f:
+    wr = csv.writer(f)
+    wr.writerow(cols + ['source', 'topology', 'stratum', 'weight',
+                        'CGCNN_corr_wls', 'CGCNN_corr_ols', 'CGCNN_corr_origin'])
+    for i, r in enumerate(rows):
+        wr.writerow([r['MOF_name'], r['porosity'], '%.9f' % float(r['RASPA']),
+                     '%.9f' % float(r['exc']), '%.8f' % float(r['abs_uc']),
+                     '%.8f' % float(r['exc_uc']), r['status'], r['CGCNN'],
+                     r['source'], topo(r['MOF_name']), int(sarr[i]),
+                     '%.4f' % w[i], '%.6f' % corr_w[i], '%.6f' % corr_u[i],
+                     '%.6f' % corr_0[i]])
+
+# library calibrated predictions (new file; original untouched)
+lib = rd(POP)
+allp = np.array([pop[r['MOF_name']] for r in lib])
+with open(str(OUT / 'ZrMOFs_all_05bar_23004_calibrated.csv'), 'w', newline='', encoding='utf-8') as f:
+    wr = csv.writer(f)
+    wr.writerow(['MOF_name', 'average', 'CGCNN_corr_wls', 'CGCNN_corr_ols', 'CGCNN_corr_origin'])
+    for i, r in enumerate(lib):
+        v = allp[i]
+        wr.writerow([r['MOF_name'], r['average'], '%.6f' % (aw * v + bw),
+                     '%.6f' % (au * v + bu), '%.6f' % (a0 * v)])
+
+stats = {
+    'n': 215, 'n_weighted': int(round(w.sum() ** 2 / (w ** 2).sum())),
+    'wls': {'slope': aw, 'intercept': bw,
+            'slope_ci': [float(np.percentile(boot_slope, 2.5)), float(np.percentile(boot_slope, 97.5))],
+            'intercept_ci': [float(np.percentile(boot_int, 2.5)), float(np.percentile(boot_int, 97.5))]},
+    'ols': {'slope': au, 'intercept': bu},
+    'origin_slope': a0,
+    'weighted_mae_raw': float(np.average(np.abs(y - p), weights=w)),
+    'weighted_mae_wls': float(np.average(np.abs(y - corr_w), weights=w)),
+    'weighted_mae_ols': float(np.average(np.abs(y - corr_u), weights=w)),
+    'weighted_mae_wls_ci': [float(np.percentile(boot_mae, 2.5)), float(np.percentile(boot_mae, 97.5))],
+    'unweighted_mae_raw': float(np.mean(np.abs(y - p))),
+    'unweighted_mae_wls': float(np.mean(np.abs(y - corr_w))),
+    'unweighted_mae_ols': float(np.mean(np.abs(y - corr_u))),
+    'weighted_rho_raw': wsp(p, y, w),
+    'weighted_rho_ci': [float(np.percentile(boot_rho, 2.5)), float(np.percentile(boot_rho, 97.5))],
+    'plain_rho_raw': float(spearmanr(p, y).statistic),
+    'weighted_ratio_p_over_y': float(np.sum(w * p) / np.sum(w * y)),
+    'loo_unweighted_mae': float(loo.mean()),
+    'loo_weighted_mae': float(np.average(loo, weights=w)),
+    'cv5_unweighted_mae': float(np.mean([e for e, _ in e5])),
+    'cv5_weighted_mae': float(np.average([e for e, _ in e5], weights=[ww for _, ww in e5])),
+    'prospective_fit124': {'slope': a124, 'intercept': b124, 'mae91': pro_mae, 'rho91': pro_rho},
+    'band_holdout_mae': ho,
+    'strata': {str(s): {'n': int((sarr == s).sum()), 'library': pc.get(s, 60),
+                        'weight': 1.0 if s == 0 else pc[s] / sc[s]} for s in range(6)},
+}
+json.dump(stats, open(str(OUT / 'calibration_215_summary.json'), 'w'), indent=2, ensure_ascii=False)
+
+print(json.dumps(stats, indent=2, ensure_ascii=False))
