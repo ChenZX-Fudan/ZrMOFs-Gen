@@ -20,7 +20,7 @@ import json
 import numpy as np
 from scipy.stats import spearmanr, rankdata
 
-BASE = r'E:/paper2026/Zr6/CO2_ad_results'
+BASE → Path(__file__).resolve().parent
 P124 = BASE + '/co2_results_all124_renamed.csv'
 FILES = [('added39', BASE + '/co2_results_39.csv'),
          ('added52', BASE + '/co2_results_52.csv')]
