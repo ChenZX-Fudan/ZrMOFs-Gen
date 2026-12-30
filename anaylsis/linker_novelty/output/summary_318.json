@@ -1,0 +1,192 @@
+{
+ "n_files": 318,
+ "n_unique": 261,
+ "core": {
+  "mofs": 167,
+  "unique": 84,
+  "carboxylate": 61,
+  "unique_loose": 97,
+  "carboxylate_loose": 73
+ },
+ "files": {
+  "identical": 3,
+  "identical_smiles": [
+   "O=C(O)c1ccc(-c2ccc(C(=O)O)cc2)cc1",
+   "O=C(O)c1ccc(C(=O)O)cc1",
+   "O=C(O)c1ccc(-c2ccc(-c3ccc(C(=O)O)cc3)cc2)cc1"
+  ],
+  "r3": {
+   "n": 318,
+   "mean": 0.267,
+   "sd": 0.124,
+   "median": 0.225,
+   "q1": 0.194,
+   "q3": 0.312,
+   "pmin": 0.108,
+   "pmax": 1.0
+  },
+  "r2": {
+   "n": 318,
+   "mean": 0.353,
+   "sd": 0.131,
+   "median": 0.316,
+   "q1": 0.277,
+   "q3": 0.4,
+   "pmin": 0.136,
+   "pmax": 1.0
+  },
+  "lt04": 280,
+  "lt04_pct": 88.1,
+  "lt06": 314,
+  "lt06_pct": 98.7,
+  "ge06": 4,
+  "ge06_list": [
+   {
+    "file": "mol_0_18n_atoms_15.xyz",
+    "sim_r3": 0.641,
+    "exact": false
+   },
+   {
+    "file": "mol_0_1n_atoms_6.xyz",
+    "sim_r3": 1.0,
+    "exact": true
+   },
+   {
+    "file": "mol_1_0n_atoms_6.xyz",
+    "sim_r3": 1.0,
+    "exact": true
+   },
+   {
+    "file": "mol_2_0n_atoms_6.xyz",
+    "sim_r3": 1.0,
+    "exact": true
+   }
+  ],
+  "max_nonident": 0.641,
+  "sizematched": {
+   "n": 318,
+   "mean": 0.24,
+   "sd": 0.123,
+   "median": 0.206,
+   "q1": 0.162,
+   "q3": 0.28,
+   "pmin": 0.092,
+   "pmax": 1.0
+  },
+  "loose_ref_median": 0.225,
+  "exact_hMOF": 25,
+  "exact_hMOF_pct": 7.9
+ },
+ "unique": {
+  "identical": 3,
+  "identical_smiles": [
+   "O=C(O)c1ccc(-c2ccc(C(=O)O)cc2)cc1",
+   "O=C(O)c1ccc(C(=O)O)cc1",
+   "O=C(O)c1ccc(-c2ccc(-c3ccc(C(=O)O)cc3)cc2)cc1"
+  ],
+  "r3": {
+   "n": 261,
+   "mean": 0.273,
+   "sd": 0.13,
+   "median": 0.232,
+   "q1": 0.194,
+   "q3": 0.32,
+   "pmin": 0.108,
+   "pmax": 1.0
+  },
+  "r2": {
+   "n": 261,
+   "mean": 0.357,
+   "sd": 0.136,
+   "median": 0.325,
+   "q1": 0.275,
+   "q3": 0.421,
+   "pmin": 0.136,
+   "pmax": 1.0
+  },
+  "lt04": 227,
+  "lt04_pct": 87.0,
+  "lt06": 257,
+  "lt06_pct": 98.5,
+  "ge06": 4,
+  "ge06_list": [
+   {
+    "file": "mol_0_18n_atoms_15.xyz",
+    "sim_r3": 0.641,
+    "exact": false
+   },
+   {
+    "file": "mol_0_1n_atoms_6.xyz",
+    "sim_r3": 1.0,
+    "exact": true
+   },
+   {
+    "file": "mol_1_0n_atoms_6.xyz",
+    "sim_r3": 1.0,
+    "exact": true
+   },
+   {
+    "file": "mol_2_0n_atoms_6.xyz",
+    "sim_r3": 1.0,
+    "exact": true
+   }
+  ],
+  "max_nonident": 0.641,
+  "sizematched": {
+   "n": 261,
+   "mean": 0.247,
+   "sd": 0.129,
+   "median": 0.215,
+   "q1": 0.164,
+   "q3": 0.311,
+   "pmin": 0.092,
+   "pmax": 1.0
+  },
+  "loose_ref_median": 0.232,
+  "exact_hMOF": 19,
+  "exact_hMOF_pct": 7.3
+ },
+ "core_self": {
+  "r3": {
+   "n": 61,
+   "mean": 0.536,
+   "sd": 0.194,
+   "median": 0.538,
+   "q1": 0.364,
+   "q3": 0.657,
+   "pmin": 0.189,
+   "pmax": 1.0
+  },
+  "r2": {
+   "n": 61,
+   "mean": 0.633,
+   "sd": 0.196,
+   "median": 0.645,
+   "q1": 0.458,
+   "q3": 0.773,
+   "pmin": 0.25,
+   "pmax": 1.0
+  },
+  "n_identical_pairs": 2
+ },
+ "scaffolds": {
+  "n_distinct": 112,
+  "n_distinct_linkergraphs": 112,
+  "absent": 107,
+  "absent_pct": 95.5,
+  "linkers_with_absent": 164,
+  "linkers_with_absent_pct": 62.8
+ },
+ "regime": {
+  "biphenyl": 181,
+  "terphenyl": 77,
+  "benzene": 60
+ },
+ "regime_unique": {
+  "biphenyl": 137,
+  "terphenyl": 65,
+  "benzene": 59
+ },
+ "n_duplicate_files": 57,
+ "duplicate_groups": 33
+}

@@ -1,0 +1,27 @@
+Quantity,Value
+Generated linker files carried forward,318
+Constitutionally distinct molecules (canonical SMILES),261
+CoreMOF2019 Zr-MOFs,167
+Unique linker graphs extracted by MOFid,84
+Carboxylate-linked reference linkers (>=2 COOH after normalisation),61
+Identical to a CoreMOF2019 linker,"3 of 261 (1.1%): BDC, BPDC, TPDC (benchmarks)"
+No identical counterpart,258 of 261 (98.9%)
+"Max Tanimoto to CoreMOF2019 (Morgan r=3), median (IQR)",0.23 (0.19-0.32)
+"Same, r=2, median (IQR)",0.33 (0.28-0.42)
+"SNN (mean of the per-linker maxima), r=3",0.273
+"Same, excluding the 3 benchmark linkers",0.265
+Highest value among the non-identical linkers,0.641
+Linkers between that value and 1.00,0
+"CoreMOF2019 nearest-neighbour to itself, median (IQR), r=3",0.54 (0.36-0.66)
+"SNN of the reference set against itself, r=3",0.536
+"Same, r=2, median (IQR)",0.65 (0.46-0.77)
+"Size-matched max Tanimoto (+-25% heavy atoms), median (IQR); auxiliary, not used",0.21 (0.16-0.31)
+Distinct Bemis-Murcko scaffolds,112
+Scaffolds absent from CoreMOF2019,107 (95.5%)
+Molecules carrying a scaffold absent from CoreMOF2019,164 of 261 (62.8%)
+"Length bin, longest span between two carboxylate carbons (<=6 / 7-10 / >=11)",31 / 61 / 169 (11.9 / 23.4 / 64.8%)
+Identical to an hMOF linker (sanity check only),19 of 261 (7.3%)
+Reference set including metallo-porphyrin linkers (valence-relaxed),73; median unchanged (0.232)
+"SAscore, mean +- sd (median, range)","2.56 +- 0.50 (2.53, 1.27-4.26)"
+"SCscore, mean +- sd (median, range)","3.33 +- 0.65 (3.38, 1.61-4.69)"
+Correlation between SAscore and SCscore,0.13
