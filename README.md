@@ -81,7 +81,7 @@ Or run individual steps as needed.
 
 ## Analysis
 
-The `analysis/` directory holds the post-processing scripts that produce the statistics and SI figures of the paper. Each folder is self-contained: inputs are in its `data/`, published results and figures in its `output/`, and every path is resolved relative to the script itself (`HERE`), so the scripts can be run from any working directory. The scripts do not modify anything outside their own folder.
+The `analysis/` directory holds the post-processing scripts that produce the statistics of the paper. Each folder is self-contained: inputs are in its `data/`, published results in its `output/`, and every path is resolved relative to the script itself (`HERE`), so the scripts can be run from any working directory. The scripts do not modify anything outside their own folder.
 
 ```
 analysis/
@@ -96,9 +96,8 @@ analysis/
 |---|---|
 | `52_ligand_cooh.py` | 318 linker `xyz` → 3D molecule → neutral carboxylic acid SMILES (`ligand_cooh_smiles.csv`) |
 | `53_score.py` | SAscore and SCscore for each linker (`ligand_sa_sc.csv`); uses `utils/sascorer.py` and `utils/scscorer.py` from the repository root (the two `.gz` weight files keep their original names) |
-| `plot_fig_S1.py` | Figure S1 (SAscore–SCscore distribution), read from `318linkers_sa_sc.csv` (the published 318 × 19 table, byte-identical to the SA/SC output) and written to `figures/Fig_S1_SA_SC.*` |
 
-`linker_318_list.txt` is the whitelist of the 318 linkers used in the paper; the repository's `linker_xyz/` contains 357 `xyz` files, so `52_ligand_cooh.py` filters by this list. `53_score.py` writes its `ligand_sa_sc.csv` next to the script, and `plot_fig_S1.py` falls back to it if `318linkers_sa_sc.csv` is absent. Open Babel is only needed for the 3 linkers where geometry-based perception fails.
+`linker_318_list.txt` is the whitelist of the 318 linkers used in the paper; the repository's `linker_xyz/` contains 357 `xyz` files, so `52_ligand_cooh.py` filters by this list. `53_score.py` writes its `ligand_sa_sc.csv` next to the script. Open Babel is only needed for the 3 linkers where geometry-based perception fails.
 
 ### calibration — CGCNN vs GCMC
 
@@ -121,11 +120,10 @@ Both chemical-similarity analyses of the paper come from one script, `run_linker
 | Reference set | `build_reference()` / `neutralize_strict()` / `neutralize_loose()` / `components()`: MOFid linker SMILES of the 167 CoreMOF2019 Zr-MOFs → single components → carboxylates normalised to -COOH → ≥ 2 COOH |
 | SNN, duplicates | `stats_318_261.py`: 318 files → 261 constitutionally distinct molecules, MOSES-style SNN (mean of per-molecule maxima), reference leave-one-out nearest-neighbour |
 | SI summary table | `make_summary_table.py` → `Table_S_linker_similarity_summary_318.csv` (scaffold counts, length bins, SA/SC) |
-| Figure S2 | `plot_fig.py` — nearest-neighbour Tanimoto distribution vs CoreMOF2019 self-nearest-neighbour |
 
-`data/`: `ligand_cooh_smiles.csv` (318 SMILES) and `_regime_check.csv` (regime label per linker) from `SA_SC/`; `mofid_results_CoreMOF2019Zr.csv` (reference set) and `mofid_results_hMOF.csv` (hMOF linkers, only for the `exact_hMOF` sanity check); `ligand_sa_sc.csv` (for the two SA/SC rows of the summary table). `output/`: `Table_S_per_linker_318.csv` (318 rows: `murcko`, `sim_r3/r2`, `scaffold_present`, …), `CoreMOF2019_carboxylate_reference.csv`, `summary_318.json`, the summary table and Figure S2.
+`data/`: `ligand_cooh_smiles.csv` (318 SMILES) and `_regime_check.csv` (regime label per linker) from `SA_SC/`; `mofid_results_CoreMOF2019Zr.csv` (reference set) and `mofid_results_hMOF.csv` (hMOF linkers, only for the `exact_hMOF` sanity check); `ligand_sa_sc.csv` (for the two SA/SC rows of the summary table). `output/`: `Table_S_per_linker_318.csv` (318 rows: `murcko`, `sim_r3/r2`, `scaffold_present`, …), `CoreMOF2019_carboxylate_reference.csv`, `summary_318.json` and the summary table.
 
-⚠ `run_linker_novelty_318.py` must be run with **RDKit 2022.03.5**, the version used for the published numbers. It reproduces `core: unique = 84, carboxylate = 61` and the published snapshots exactly; newer RDKit releases (e.g. 2026.03.6) sanitize 7 additional CoreMOF2019 SMILES (91 unique / 68 carboxylates), which shifts the core-self statistics (median 0.538 → 0.535, Q1 0.364 → 0.375, Q3 0.657 → 0.662). The other three scripts only read `output/` and are version-independent.
+⚠ `run_linker_novelty_318.py` must be run with **RDKit 2022.03.5**, the version used for the published numbers. It reproduces `core: unique = 84, carboxylate = 61` and the published snapshots exactly; newer RDKit releases (e.g. 2026.03.6) sanitize 7 additional CoreMOF2019 SMILES (91 unique / 68 carboxylates), which shifts the core-self statistics (median 0.538 → 0.535, Q1 0.364 → 0.375, Q3 0.657 → 0.662). The other two scripts only read `output/` and are version-independent.
 
 ### Running the analysis
 
@@ -135,19 +133,17 @@ python analysis/calibration/calibrate_215.py
 python analysis/calibration/twoseg_215_stats.py
 python analysis/calibration/sync_cgcnn_c_2seg.py
 
-# SA / SC scores and Figure S1 (RDKit; Open Babel optional)
+# SA / SC scores (RDKit; Open Babel optional)
 python analysis/linker_sa_sc/52_ligand_cooh.py
 python analysis/linker_sa_sc/53_score.py
-python analysis/linker_sa_sc/plot_fig_S1.py
 
-# Tanimoto / Bemis-Murcko scaffolds and Figure S2 (RDKit 2022.03.5)
+# Tanimoto / Bemis-Murcko scaffolds (RDKit 2022.03.5)
 python analysis/linker_novelty/run_linker_novelty_318.py
 python analysis/linker_novelty/stats_318_261.py
 python analysis/linker_novelty/make_summary_table.py
-python analysis/linker_novelty/plot_fig.py
 ```
 
-Optional environment overrides: `ZRMOFS_GEN_LINKER` (xyz directory), `ZRMOFS_GEN_SA_SC_OUT` (SA/SC output directory), `ZRMOFS_GEN_SA_SC_CSV` (Figure S1 input), `ZRMOFS_GEN_UTILS` (`utils/` location), `OBABEL_EXE` (Open Babel executable), `ZRMOFS_GEN_NOVELTY_DATA` / `ZRMOFS_GEN_NOVELTY_OUT` (`linker_novelty/` input/output directories). All three analyses need `pandas`, `numpy` and (for `calibration/`) `scipy`; `linker_sa_sc/` and `linker_novelty/` additionally need RDKit — see `requirements.txt`.
+Optional environment overrides: `ZRMOFS_GEN_LINKER` (xyz directory), `ZRMOFS_GEN_SA_SC_OUT` (SA/SC output directory), `ZRMOFS_GEN_UTILS` (`utils/` location), `OBABEL_EXE` (Open Babel executable), `ZRMOFS_GEN_NOVELTY_DATA` / `ZRMOFS_GEN_NOVELTY_OUT` (`linker_novelty/` input/output directories). All three analyses need `pandas`, `numpy` and (for `calibration/`) `scipy`; `linker_sa_sc/` and `linker_novelty/` additionally need RDKit — see `requirements.txt`.
 
 ## Output
 

@@ -152,7 +152,7 @@ COMPLETE INSTALLATION GUIDE:
 # analysis/calibration/   : pandas, numpy, scipy (already listed above)
 # analysis/linker_sa_sc/  : RDKit + Open Babel (optional, only for 3 linkers),
 #                           plus utils/sascorer.py and utils/scscorer.py
-# analysis/linker_novelty/: RDKit, pandas, numpy, matplotlib
+# analysis/linker_novelty/: RDKit, pandas, numpy
 #
 # IMPORTANT: analysis/linker_novelty/run_linker_novelty_318.py reproduces the
 # published numbers only with RDKit 2022.03.5 (the version used in the paper):
