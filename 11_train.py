@@ -113,13 +113,22 @@ def main():
         normalizer = Normalizer(torch.zeros(2))
         normalizer.load_state_dict({'mean': 0., 'std': 1.})
     else:
-        if len(dataset) < 500:
-            warnings.warn('Dataset has less than 500 data points. '
+        if args.train_size:
+            n_train = args.train_size
+        elif args.train_ratio is not None:
+            n_train = int(args.train_ratio * len(dataset))
+        else:
+            n_train = int((1 - args.val_ratio - args.test_ratio) * len(dataset))
+        # CIFData has already been shuffled with a fixed seed, so
+        # indices[:n_train] is the same segment that
+        # get_train_val_test_loader passes to SubsetRandomSampler
+        if n_train < 500:
+            warnings.warn('Training split has less than 500 data points. '
                           'Lower accuracy is expected. ')
-            sample_data_list = [dataset[i] for i in range(len(dataset))]
+            sample_data_list = [dataset[i] for i in range(n_train)]
         else:
             sample_data_list = [dataset[i] for i in
-                                sample(range(len(dataset)), 500)]
+                                sample(range(n_train), 500)]
         _, sample_target, _ = collate_pool(sample_data_list)
         normalizer = Normalizer(sample_target)
 
