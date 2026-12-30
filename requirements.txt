@@ -145,3 +145,19 @@ COMPLETE INSTALLATION GUIDE:
 6. Install remaining dependencies:
    pip install -r requirements.txt
 """
+
+# ====================
+# 8. ANALYSIS SCRIPTS (post-processing, optional)
+# ====================
+# analysis/calibration/   : pandas, numpy, scipy (already listed above)
+# analysis/linker_sa_sc/  : RDKit + Open Babel (optional, only for 3 linkers),
+#                           plus utils/sascorer.py and utils/scscorer.py
+# analysis/linker_novelty/: RDKit, pandas, numpy, matplotlib
+#
+# IMPORTANT: analysis/linker_novelty/run_linker_novelty_318.py reproduces the
+# published numbers only with RDKit 2022.03.5 (the version used in the paper):
+#   conda install -c conda-forge rdkit=2022.03.5
+# Newer RDKit releases sanitize 7 additional CoreMOF2019 linker SMILES
+# (84 -> 91 unique linker graphs, 61 -> 68 carboxylates) and shift the
+# core-self statistics slightly (median 0.538 -> 0.535, Q1 0.364 -> 0.375,
+# Q3 0.657 -> 0.662). All other analysis scripts are version-independent.
